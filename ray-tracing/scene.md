@@ -4,7 +4,7 @@
 
 ## Space
 
-The picture goes from −0.5 to 0.5 in x and y. The tile lies at z = 0: a square of half width `TILE_HALF` = 0.46 with corners of radius `TILE_R` = 0.22. The sheet's side is `SCALE` = 0.62 of the picture. Its lowest corner is always `LIFT` = 0.018 above the tile, so the paper never touches it.
+The picture goes from −0.5 to 0.5 in x and y. The tile lies at z = 0: a square of half width `TILE_HALF` = 0.46 with corners of radius `TILE_R` = 0.22. The tile of a card stock design is a squircle of the same half width instead, the shape with $|x/h|^5 + |y/h|^5 \le 1$ (`TILE_EXP` = 5), which has no radius and rounds off smoothly. The sheet's side is `SCALE` = 0.62 of the picture. Its lowest corner is always `LIFT` = 0.018 above the tile, so the paper never touches it.
 
 Each facet is cut into triangles that share its first corner. It also gets a normal, the direction at right angles to its surface, which the light needs.
 

@@ -22,7 +22,7 @@ $$E = \max(0,\ n \cdot l) \frac{|c|^2}{r^2}$$
 
 $n$ is the normal of the facet and $l$ the direction to the light: a facet that faces the light is bright, one that faces away is dark. $r$ is the distance to the light, and $|c|$ the distance from the light's centre to the middle of the tile. The light is near, so its strength changes across one facet, and each facet gets a soft gradient.
 
-A design can have its own light. The A's stands near the middle of the top edge, so that both legs are lit alike.
+A design can have its own light. The A's stands near the middle of the top edge, so that both legs are lit alike. The J's stands low at the left, at 24° above the paper, so that its hook is in shadow.
 
 ## Shadows
 
@@ -46,7 +46,7 @@ picture([hard soft]; grain = 0)
 
 ## Ambient light
 
-Without other light, a shadow would be black. A share `AMB` = 0.30 of the light is ambient: it comes from all directions. Here it is 0 on the left and 0.30 on the right:
+Without other light, a shadow would be black. A share `AMB` = 0.30 of the light is ambient: it comes from all directions. A card stock design has `AMB_CARD` = 0.25. Here it is 0 on the left and the design's own share on the right:
 
 ```julia
 dark = render(S, 0.7; px = 192, spp = 16, amb = 0)
@@ -85,9 +85,27 @@ picture([sharp thick]; grain = 0)
 
 Only the direct light uses the blended normal. The shape of the paper does not change.
 
+## Card stock
+
+A design with a `card` field has two more things, which change the normal that the direct light uses. Both are on the flat sheet, so they move with the paper as it folds and never swim.
+
+- **Tooth**: a fine bump, three octaves of value noise at `TOOTH.freq` = 110 features across the sheet. It tilts the normal by `TOOTH.slope` = 0.05 times the noise's gradient, about 3° on average, and changes only the direct light.
+- **Cut edge**: in a band `RIM.width` = 0.0045 of the sheet along the outline, the normal turns toward the outside, up to `RIM.tilt` = 0.75, so that the edge of the card catches the light as a thin line.
+
+The light also uses the side of the paper that the camera sees. The normal of a welded facet is an average and is not exact: when a flap passes edge-on to the camera, the average flips while parts of the flap still face it, and without this their light would jump from one frame to the next.
+
+On the left the J without them, on the right with them:
+
+```julia
+J = appnamed("Julix")
+plain = render(J, 1.0; px = 256, spp = 16, tooth_on = false, rim_on = false)
+card = render(J, 1.0; px = 256, spp = 16)
+picture([plain card]; grain = 0, curve = tone(J))
+```
+
 ## Sum
 
-The direct light $E$ and the ambient light $O$, which is 0 or 1, are added with the ambient share $a$ = `AMB`:
+The direct light $E$ and the ambient light $O$, which is 0 or 1, are added with the ambient share $a$ = `AMB` (`AMB_CARD` for a card stock design):
 
 $$b = (1 - a) \cdot 1.5 E + a O, \qquad L = 0.95 b^{1.4}$$
 

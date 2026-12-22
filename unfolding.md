@@ -30,6 +30,8 @@ $$\theta(t) = \alpha + (s D - \alpha) (1 - p(t))$$
 
 $s$ is the fold side from the plan. $D$ is how far the parcel is folded: `FOLDED` = 150°, or a design's own `folded`, which is 178° for the A. $p(t)$ is the progress of the crease, from 0 to 1.
 
+A card stock design lists the creases whose turn is slowed, `card.ease_on`. `crease_angle` turns them with a speed proportional to $1 / (\varepsilon + |\sin\theta|^8)$, with $\varepsilon$ = `CARD.ease` = 0.15, so a flap that passes upright, where one side of the paper gives way to the other, takes several frames instead of one. The angles and their order are the same.
+
 ## Stages
 
 The creases open one or two at a time. Each step of the order is a stage, and all stages take equally long. Within its stage, the progress of a crease follows a curve that starts and stops gently:
@@ -74,6 +76,8 @@ There are 2 combinations for the J, 96 for the S, 384 for the A and 1056 for the
 
 The A's creases 4 and 5 are in no stage because nothing turns about them ([Folding](folding.md#welding)).
 
+A card stock design does not search again on its own sheet. Its plan is the one found on today's sheet: radius 0.2, no square finish and no slowed turns, which is the same design without its `card` field. The tests check that its finished sheet has no overlaps either.
+
 A design can fix a part of its plan. `front` lists creases that must fold to the front, and `steps` gives the order. The J uses both.
 
 Only the A needs the step on the right, because each of its combinations has overlaps. One small step is enough: its bar folds to 166° instead of 178°.
@@ -90,4 +94,4 @@ A folded parcel lies to one side of the centre facet. `cfaces` moves the paper s
 
 `centring` measures how far the middle of the paper is from the middle of the tile at 201 moments. It corrects only the direction, x or y, with the larger distance, and smooths the result over `t` so that the paper glides. The correction ends at zero, so the icon lies exactly where its creases were designed.
 
-The J's parcel moves 0.19 of the sheet's side to the right, the S's 0.14 up and the A's 0.20 down. The M does not move.
+The J's parcel moves 0.19 of the sheet's side to the right, the S's 0.13 up and the A's 0.20 down. The M does not move.

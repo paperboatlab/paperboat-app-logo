@@ -3,12 +3,41 @@
 using Test, LinearAlgebra
 using PaperboatAppLogo
 using PaperboatAppLogo.Pictures: libz
-using PaperboatAppLogo.Render: pixels
+using PaperboatAppLogo.Render: pixels, curve15, tone_curve
+using PaperboatAppLogo.Render: Fold
+using PaperboatAppLogo.Render.Fold: PLANS, iscard, rounded_square, sdf_sq, CARD
+const cards = filter(iscard, DESIGNS)                                       # the designs with the card stock finish (a `card` field)
 
 @testset "letters: unfold without the paper passing through itself" begin
     for d in DESIGNS
         @test sum(overlaps(d, t, plan(d)) for t in 0:0.05:0.95) == 0
     end
+end
+
+# The finished design of a card stock icon: its outline at t = 1 and where the camera sees every outline point at any t.
+function outline_screen(d, t)
+    Fc = faces(d, t; p = PLANS[d]); C = cells(d); O = d.fixinfo.pos(d.warpt(t))
+    map(O) do v
+        hs = [Fc[c][j][1:2] for c in eachindex(C) for j in eachindex(C[c]) if norm(C[c][j] - v) < 1e-6]
+        isempty(hs) ? [NaN, NaN] : sum(hs) / length(hs)
+    end
+end
+function square_error(d)                                                    # the outline's largest distance from the rounded square: at its points, along its edges
+    S = outline_screen(d, 1.0); n = length(S); R = CARD.radius
+    all(s -> !any(isnan, s), S) || return (Inf, Inf)
+    maximum(abs(sdf_sq(s, R)) for s in S), maximum(abs(sdf_sq(S[i] + f * (S[mod1(i + 1, n)] - S[i]), R)) for i in 1:n for f in 0:0.1:1)
+end
+function crossings_in_time(d; ts = 0:0.01:1)                                # outline points that pass to the other side of a crease on their way
+    fi = d.fixinfo; O2, cs, n = fi.O2, fi.cs, fi.n; bad = 0
+    function side(k, x)
+        pp, qq = collect.(cs[k][1:2]); u = sum((x - pp) .* (qq - pp)) / sum((qq - pp) .^ 2)
+        0 <= u <= 1 ? sign(round(Fold.cr(qq - pp, x - pp); digits = 9)) : 0.0
+    end
+    for t in ts
+        O = fi.pos(d.warpt(t))
+        bad += count(i -> fi.isend[i] == 0 && any(k -> side(k, O2[i]) * side(k, O[i]) < 0, eachindex(cs)), 1:n)
+    end
+    bad
 end
 
 @testset "centring: one axis, smooth, ends on the design" begin
@@ -24,13 +53,41 @@ end
 @testset "ray tracer: a small render of every icon" begin
     for d in DESIGNS
         img = render(d, 1.0; px = 32, spp = 4)
-        @test size(img) == (5, 32, 32)
+        @test size(img) == (iscard(d) ? 8 : 5, 32, 32)                      # card stock: paper and tile kept apart (channels 1-3 and 6-8)
         @test img[4, 1, 1] == 0                                           # beyond the tile's rounded corner
         @test img[4, 16, 16] == 1                                         # the tile's middle is covered
         @test any(>(0.5), img[5, :, :])                                   # paper lies on the tile
         @test all(0 .<= img[1:3, :, :] .<= 1.3)                           # linear light, within what the tone step clips
         @test img == render(d, 1.0; px = 32, spp = 4)                     # the same seed gives the same picture
         @test maximum(abs.(render(d, 0.0; px = 32, spp = 4) .- img)) > 0.05   # t = 0, the parcel, is another picture
+    end
+end
+
+@testset "card stock: the sheet, the tile, the tone" begin
+    @test length(cards) == 3 && !iscard(appnamed("Articula"))               # Simplicial, Julix and Malachite; Articula keeps its present look
+    @test length(rounded_square(appnamed("Articula"))) == 44                # radius 0.2, 10 segments a corner, as before
+    @test all(length(rounded_square(d)) == 100 for d in cards)              # radius 0.15, 24 segments a corner
+    @test size(render(appnamed("Articula"), 1.0; px = 16, spp = 1)) == (5, 16, 16)    # and the five-channel picture, ambient 0.30, no tooth
+    for d in cards
+        img = render(d, 1.0; px = 64, spp = 4)
+        @test img[4, 2, 2] == 0 && img[4, 32, 6] == 1                       # the squircle's corner is empty, a point on its side is not
+        @test all(img[6:8, 4, 32] .> 0) && all(img[6:8, 32, 32] .== 0)      # the tile's colour is kept apart: there is some beside the paper, none under it
+        @test all(0 .<= [tone(d)(x) for x in 0:0.05:1] .<= 1)               # a tone curve maps display luminance to display luminance
+    end
+    @test tone(appnamed("Articula")) === nothing
+    @test tone_curve()(0.37) ≈ curve15(0.37)                                # no argument: the +15 curve itself
+end
+
+@testset "card stock: the finished icon is an exact rounded square" begin
+    for d in cards
+        f = finished(d)
+        @test finished(f) === f && finished(d) === f
+        @test f.fixinfo.crossings == 0                                      # no outline point is put on the other side of a crease
+        @test f.fixinfo.worst < 0.002
+        @test all(<(0.002), square_error(f))                                # the outline at t = 1 is within 0.002 of the rounded square
+        @test crossings_in_time(f) == 0
+        @test sum(overlaps(f, t, plan(f)) for t in 0:0.05:0.95) == 0        # still no paper through paper, with the new outline and the eased turn
+        @test plan(f) == plan(d) == plan(Fold.classic(d))                   # the plan is today's, found on today's sheet
     end
 end
 

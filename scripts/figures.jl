@@ -4,7 +4,7 @@
 # (src/render.jl) when a design or a setting has changed.
 include(joinpath(@__DIR__, "..", "src", "PaperboatAppLogo.jl"))
 using .PaperboatAppLogo
-using .PaperboatAppLogo.Render: AMB, GRAIN, REACH, ROLL, PNG, save
+using .PaperboatAppLogo.Render: AMB_CARD, GRAIN, REACH, ROLL, PNG, save, tone
 using .PaperboatAppLogo.Render.Fold: PLANS
 
 const IMAGES = normpath(joinpath(@__DIR__, "..", "images"))
@@ -38,23 +38,23 @@ const PX, SPP = 384, 96
 off = (amb = 0.0, reach = 0.0, roll = 0.0, shadows = false)          # every part of the light off but the direct one
 function light()
     steps = [merge(off, (lrad = 0.0,)), merge(off, (lrad = 0.0, shadows = true)), merge(off, (shadows = true,)),
-             merge(off, (shadows = true, amb = AMB)), merge(off, (shadows = true, amb = AMB, reach = REACH)), (;)]
+             merge(off, (shadows = true, amb = AMB_CARD)), merge(off, (shadows = true, amb = AMB_CARD, reach = REACH)), (;)]
     S = appnamed("Simplicial")
     for (file, d, t) in (("light.png", J, 1.0), ("shadows.png", S, 0.5))
-        p = rendered((k, path) -> save(render(d, t; px = PX, spp = SPP, steps[k]...), path; grain = 0), length(steps))
+        p = rendered((k, path) -> save(render(d, t; px = PX, spp = SPP, steps[k]...), path; grain = 0, curve = tone(d)), length(steps))
         joined(file, "(", p[1:3], "+append", ")", "(", p[4:6], "+append", ")", "-append")
     end
     every = merge(S, (name = "every crease to the front",)); PLANS[every] = ([1.0, 1.0, 1.0], plan(S)[2])
-    p = rendered((k, path) -> save(render((every, S)[k], 0.2; px = PX, spp = SPP), path), 2)
+    p = rendered((k, path) -> save(render((every, S)[k], 0.2; px = PX, spp = SPP), path; curve = tone(S)), 2)
     joined("sides.png", p, "+append")
-    p = rendered((k, path) -> save(render(J, 1.0; px = 1024, spp = 64, roll = (0.0, ROLL)[k]), path; grain = 0), 2)
+    p = rendered((k, path) -> save(render(J, 1.0; px = 1024, spp = 64, roll = (0.0, ROLL)[k]), path; grain = 0, curve = tone(J)), 2)
     joined("roll.png", p, "-crop", "384x384+480+320", "+repage", apart(4), "+append")
 end
 function output()
-    p = rendered((k, path) -> save(render(J, 1.0; px = 128, spp = (1, 4, 16, 96)[k]), path; grain = 0), 4)
+    p = rendered((k, path) -> save(render(J, 1.0; px = 128, spp = (1, 4, 16, 96)[k]), path; grain = 0, curve = tone(J)), 4)
     joined("samples.png", p, "-filter", "point", "-resize", "256x256", "+append")
     img = render(J, 1.0; px = 512, spp = SPP)
-    p = rendered((k, path) -> save(img, path; grain = (0.0, GRAIN)[k]), 2)
+    p = rendered((k, path) -> save(img, path; grain = (0.0, GRAIN)[k], curve = tone(J)), 2)
     joined("grain.png", p, "-crop", "192x192+226+160", "+repage", "-filter", "point", "-resize", "384x384", apart(4), "+append")
 end
 

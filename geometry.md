@@ -6,7 +6,14 @@ This stage takes a design and returns its facets: the flat pieces between the cr
 
 ## Sheet
 
-The sheet is a square of side 1, with (0, 0) at the bottom left and y pointing up. Its corners are rounded with `RADIUS` = 0.2. `rounded_square` makes it a polygon with 44 points, 11 on each corner.
+The sheet is a square of side 1, with (0, 0) at the bottom left and y pointing up. Its corners are rounded with `RADIUS` = 0.2. `rounded_square` makes it a polygon with 44 points, 11 on each corner. A design with a `card` field has a squarer sheet: `CARD.radius` = 0.15, with 24 segments on each corner, so 100 points. The J has it, the A does not:
+
+```julia
+using PaperboatAppLogo
+J = appnamed("Julix")
+using PaperboatAppLogo.Render.Fold: rounded_square
+(J = length(rounded_square(J)), A = length(rounded_square(appnamed("Articula"))))
+```
 
 It is one sheet, and no stage cuts it. The letter is made by the creases alone.
 
@@ -49,6 +56,16 @@ $$s(a) = d_x (a_y - p_y) - d_y (a_x - p_x)$$
 Corners with a positive $s$ go to the left piece, corners with a negative one to the right piece, and corners on the line to both. Where an edge crosses the line, both pieces get the crossing point.
 
 A line has no end but a crease has. `runs_through` therefore checks 99 points along the crease, and only a polygon with one of them inside is divided. This is how the A's bar can stop at the legs.
+
+## Square finish
+
+The paper at rest is propped, not flat: a flap tilted by $\alpha$ shows only $\cos\alpha$ of its width from above. A sheet cut as a rounded square would end with notches where the flaps are. A card stock design is therefore cut differently, so that the finished icon is an exact rounded square. `finished` folds the design at $t = 1$ with its plan and walks along the rounded square. For each point it finds the flap that covers it, and the place on that flap's flat sheet that lands there. The creases do not move. Only the cut edge of each flap does, and the creases that meet it are made a little longer, so that they still cut the larger flaps. The flat sheet's cut reaches this far beyond the square, in percent of its side, on each side of the J:
+
+```julia
+finished(J).dev
+```
+
+`render` and `paper` call `finished` themselves. It takes a few seconds, once per design in a session. While the icon unfolds, every point of the outline goes from its place on the flat sheet to its final place, so the sheet is whole at every moment and no point crosses a crease on its way.
 
 ## Example
 

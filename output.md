@@ -20,12 +20,18 @@ The paper then gets a fine grey grain, as on film: one random number per pixel, 
 ```julia
 J = appnamed("Julix")
 img = render(J, 1.0; px = 192, spp = 16)
-picture(img; grain = 0.1)
+picture(img; grain = 0.1, curve = tone(J))
 ```
 
 The crease of the J, enlarged two times, without and with the grain of the icons:
 
 ![The crease of the J without and with grain](images/grain.png)
+
+## Paper tone
+
+A card stock icon keeps the colour of its paper and the colour of its tile apart in the picture that `render` returns ([Samples](ray-tracing/samples.md)), so that the grain and the tone go on the paper alone. `pixels` adds the grain to the paper's colour, puts the tone curve on its luminance, and only then mixes it with the tile's colour by the paper's share of the pixel, in linear light. A pixel without paper is the tile's colour as it is. An edge pixel is a true mix, with no halo from the grain or the curve.
+
+The curve is `curve15`, a +15 contrast curve with a soft shoulder at 0.92, or a version of it that the design brings, `card.tone`. `tone(d)` returns the curve of a design, and `picture` and `save` take it as `curve`. Each icon has its own so that all of them have the same light and the same shadow, measured on the finished icon at 512 px with 96 samples: the brightest facet's median luma is 236.5, the paper-weighted mean of the medians of the facets below the middle between the darkest and the brightest is 126, and fewer than 1 % of the paper's pixels reach 254. A design without `card` has no curve.
 
 ## PNG
 
