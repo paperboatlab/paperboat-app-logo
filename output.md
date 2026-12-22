@@ -45,6 +45,8 @@ The unfolding has nine frames by default, evenly spaced from `t = 0` to `t = 1`.
 
 All pictures in `out/png/` are made with the same settings, so that the four icons look alike. After a change to a setting, all of them are rendered again.
 
+The pictures of the S, the J and the M in `out/png/` come from a faster build of this ray tracer, which draws its samples from other random numbers. `render.jl` writes the same pictures up to that noise: on the paper a pixel differs by about 1.5 of 255 on average, and no more than 30. The A's pictures come out the same, pixel for pixel.
+
 ## Pages
 
 `page` writes `out/<app>.html`: the unfolding as a loop with a slider, the single frames, and the icon at several sizes on light and on dark. `review` writes `out/review.html`, the same for all apps. The pictures are inside the HTML file, so a page can be moved or sent by itself.
