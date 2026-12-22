@@ -31,9 +31,20 @@ V = (; name, bg = colours, creases)
 
 The V has two creases that meet at the bottom edge, and both lift their far side. For another letter, change the creases and run the cell again until the letter is right. Then write them into `main.jl`.
 
+## Card stock
+
+`main.jl` makes the V as every icon was made before the finish: a rounded-square tile, ambient 0.30, no tooth. The four icons have the card stock finish, which a design asks for with a `card` field ([Usage](usage.md#card-stock)). This V has it, and its creases `ease_on`, which are slowed while they are edge-on:
+
+```julia
+Vc = merge(V, (card = (ease_on = (1, 2),),))
+[sheet(Vc; facets = true) draw(Vc, 1.0)]
+```
+
+Add the same field to the design in `main.jl` to render the V with the finish. It then finds the square finish of its sheet first, which takes a few seconds, and the picture's tone is the +15 curve unless `card` has a `tone`: pass `curve = tone(design)` to `picture`.
+
 - A crease runs from edge to edge, or ends on another crease.
 - The sheet's centre lies inside a facet and not on a crease. That facet stays still.
-- The angles are large enough to separate the facets. The four icons use 26° to 34° for the strokes of the letter and 13° for the A's bar.
+- The angles are large enough to separate the facets. The four icons use 15° to 30° for the strokes of the letter.
 - Few creases. The search for a plan grows fast with their number.
 
 The other settings can stay as they are. `folded`, `front` and `steps` guide the [unfolding](unfolding.md), `light` to `roll` the [light](ray-tracing/light.md), `shadow` and `blur` the [shadow on the tile](ray-tracing/tile.md#shadow), and `grain` the [grain](output.md#grain). For the final quality, set `px` to 768 and `spp` to 96.

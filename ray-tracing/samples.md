@@ -1,6 +1,6 @@
 # Samples
 
-This step takes the samples of a pixel and returns the pixel: five numbers, which `render` keeps for every pixel. This is the pixel in column 40 and row 60:
+This step takes the samples of a pixel and returns the pixel: the numbers that `render` keeps for every pixel, five for a design without `card` and eight for one with it. This is the pixel in column 40 and row 60 of the J, a card stock design:
 
 ```julia
 using PaperboatAppLogo
@@ -9,9 +9,10 @@ img = render(J, 1.0; px = 128, spp = 16)
 round.(img[:, 40, 60]; digits = 2)
 ```
 
-- **Red, green, blue**: the average over the samples that met something.
+- **Red, green, blue**: the average over the samples that met something. In a card stock design this is the paper's colour: the average over the samples that met paper.
 - **Alpha**: the share of samples that met something. It is 0 outside the tile, 1 on it, and between the two along the edge, which makes the edge smooth.
-- **Paper**: the share of those that met paper. The [grain](../output.md#grain) uses it.
+- **Paper**: the share of those that met something that met paper. The [grain](../output.md#grain) uses it.
+- **Tile** (card stock only, the last three numbers): the average colour of the samples that met the tile, so that [paper and tile](../output.md#paper-tone) are mixed after the paper's own tone.
 
 ## Noise
 

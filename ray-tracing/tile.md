@@ -12,7 +12,7 @@ J = appnamed("Julix")
 [p => round.(Int, 255 * lin2srgb.(tile_color(J.bg, p...))) for p in ((-0.46, 0.46), (0.0, 0.0), (0.46, -0.46))]
 ```
 
-The first and the last are the J's two colours, `#c2a8ea` and `#7a5db4`, as red, green and blue from 0 to 255.
+The first and the last are the J's two colours, `#b891f8` and `#671cb1`, as red, green and blue from 0 to 255.
 
 ## Shadow
 

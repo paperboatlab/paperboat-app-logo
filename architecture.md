@@ -18,7 +18,8 @@ Each box is a function and what it returns, except the first, which is the input
 | `faces` | the design, `t` | the corners of every facet in space | [Folding](folding.md) |
 | `cfaces` | the design, `t` | the same corners, moved to stay centred in the tile | [Unfolding](unfolding.md) |
 | `paper` | the design, `t` | a `Paper`: triangles, facet normals, crease lines, the outline from above | [Scene](ray-tracing/scene.md) |
-| `render` | the design, `t`, a size, samples per pixel | a 5 × size × size array: linear red, green, blue, alpha, share of paper | [Ray tracing](ray-tracing/index.md) |
+| `finished` | a card stock design | the design with its outline cut so that the finished icon is a rounded square | [Geometry](geometry.md#square-finish) |
+| `render` | the design, `t`, a size, samples per pixel | a 5 × size × size array: linear red, green, blue, alpha, share of paper; 8 × size × size for a card stock design, with the tile's red, green and blue as well | [Ray tracing](ray-tracing/index.md) |
 | `save` | that array, a path | a PNG file | [Output](output.md) |
 | `page`, `review` | the PNG files | an HTML page | [Output](output.md) |
 
@@ -35,7 +36,7 @@ img = render(J, 1.0; px = 96, spp = 8)
 
 ## Cache
 
-Two results are computed once per design and kept until Julia stops: the plan, whose search is the slowest part of the folding, and the centring. A changed design counts as a new one and gets its own. Everything else is computed again for each picture.
+Three results are computed once per design and kept until Julia stops: the plan, whose search is the slowest part of the folding, the centring, and for a card stock design its finished sheet (`render` and `paper` ask for it). A changed design counts as a new one and gets its own. Everything else is computed again for each picture.
 
 ## Parallelism
 

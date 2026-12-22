@@ -2,7 +2,7 @@
 # `picture` a PNG of what `render` returns. `write(path, picture(img))` saves one as a file.
 module Pictures
 using ..Render: GRAIN, pixels
-using ..Render.Fold: PAPER, cfaces, cr, rgbs, rounded_square, svg, tree
+using ..Render.Fold: PAPER, cfaces, cr, geom, rgbs, svg, tree
 using Zlib_jll: libz
 
 struct Drawing; svg::String; width::Int; end
@@ -37,7 +37,7 @@ function sheet(d; creases = true, facets = false)
     <rect x='$(s * .04)' y='$(s * .04)' width='$(s * .92)' height='$(s * .92)' rx='$(s * .22)' fill='url(#b$id)'/>
     """)
     C, _, root = tree(d)
-    for (i, P) in enumerate(facets ? C : [rounded_square()])
+    for (i, P) in enumerate(facets ? C : [geom(d)[1]])
         fill = !facets || i == root ? "#ffffff" : rgbs(PAPER .- 14 * mod(i, 3))
         print(io, "<polygon points='", join(xy.(P), " "), "' fill='$fill' stroke='#8a8a8a' stroke-width='$(facets ? 1 : 0.6)'/>\n")
     end
@@ -66,8 +66,8 @@ function Base.hcat(ds::Drawing...)
 end
 
 # ── PNG: a signature and three chunks, the rows packed by zlib, which comes with Julia ──
-"""The array `render` returns as a picture, with the tone and the grain of the icons."""
-picture(img; grain = GRAIN) = Picture(png(pixels(img; grain), size(img, 2)))
+"""The array `render` returns as a picture, with the grain of the icons and, for a card stock icon, `curve`: its tone (`tone(design)`)."""
+picture(img; grain = GRAIN, o...) = Picture(png(pixels(img; grain, o...), size(img, 2)))
 function png(rgba, w)
     rows = reduce(vcat, [[0x00; r] for r in Iterators.partition(rgba, 4w)])              # 0: the row is not filtered
     packed = Vector{UInt8}(undef, length(rows) + length(rows) ÷ 1000 + 64); n = Ref{Culong}(length(packed))
