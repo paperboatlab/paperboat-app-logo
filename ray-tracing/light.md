@@ -22,7 +22,7 @@ $$E = \max(0,\ n \cdot l) \frac{|c|^2}{r^2}$$
 
 $n$ is the normal of the facet and $l$ the direction to the light: a facet that faces the light is bright, one that faces away is dark. $r$ is the distance to the light, and $|c|$ the distance from the light's centre to the middle of the tile. The light is near, so its strength changes across one facet, and each facet gets a soft gradient.
 
-A design can have its own light. The A's stands near the middle of the top edge, so that both legs are lit alike. The J's stands low at the left, at 24° above the paper, so that its hook is in shadow.
+A design can have its own light. The A's stands far below the sheet, at (0, −3.15, 1.35), so that both side panels are lit alike. The J's stands low at the left, at 24° above the paper, so that its hook is in shadow.
 
 ## Shadows
 

@@ -1,6 +1,6 @@
 # The designs, the folding and the unfolding plan, with a flat-shaded preview.
 # Each icon is one uncut rounded-square sheet. A crease is a segment: it runs across the sheet, or ends on
-# another crease (the A's bar ends on its legs). The facets fold rigidly about the creases
+# another crease (the bar of the A with a bar ends on its legs). The facets fold rigidly about the creases
 # from a fixed centre facet, and shared corners stay welded, so the paper is never cut.
 # t ∈ [0,1] eases the fold angles from the parcel (t=0) down to the propped relief (t=1).
 # A design with a `card` field has the card stock finish (CARD below, `finished`, square.jl); one without it is folded as before.
@@ -15,6 +15,7 @@ const RADIUS = 0.2       # the sheet's corner radius (the sheet is the unit squa
 const FOLDED = 150.0     # parcel fold angle at t=0, degrees
 # The card stock finish, for a design with a `card` field: a squarer sheet (corner radius and the points on a corner), and the turn of
 # the creases that pass edge-on to the camera slowed by `ease` (`crease_angle`). The field lists those creases: card = (ease_on = (1, 2), tone = …).
+# Optional in it: `start` (the moment t where the unfolding pictures begin; 0, the parcel, without it), `farside` and `keep` (options of the square finish, square.jl).
 const CARD = (radius = 0.15, segments = 24, ease = 0.15)
 iscard(d) = hasproperty(d, :card)
 
@@ -32,15 +33,21 @@ const DESIGNS = [
         ((0.62, 0.0), (0.62, 1.0), -26),
         ((0.62, 0.0), (0.0, 0.50), 26)],
         card = (ease_on = (1, 2), tone = (gain = 0.9656, offset = 0.1567, shoulder = (0.9216, 0.9863)))),
-    (name = "Articula", bg = ("#9cc4f2", "#4570c0"), folded = 178.0, light = (-0.15, 1.05, 0.55), creases = [   # symmetric A: top light
-        ((0.5, 1.0), (0.12, 0.0), 34), ((0.88, 0.0), (0.5, 1.0), 34),         # legs
-        ((0.2796, 0.42), (0.7204, 0.42), -13),                                # bar, ends exactly on the legs
-        ((0.0, 0.6684), (0.2796, 0.42), -13), ((0.7204, 0.42), (1.0, 0.6684), -13)]),  # bar mirrored across each leg (reverse fold)
+    (name = "Articula", bg = ("#6caef8", "#125594"), folded = 178.0, light = (0.0, -3.15, 1.35), creases = [   # symmetric A: two legs, the side panels tilted back; light far below
+        ((0.5, 1.0), (0.12, 0.0), -30), ((0.88, 0.0), (0.5, 1.0), -30)],
+        card = (ease_on = (1, 2), start = 2 / 48, farside = true, keep = true)),
     (name = "Malachite", bg = ("#43e5b3", "#239372"), creases = [
         ((0.10, 0.0), (0.30, 1.0), -27), ((0.30, 1.0), (0.50, 0.0), 27),
         ((0.50, 0.0), (0.70, 1.0), -27), ((0.70, 1.0), (0.90, 0.0), 27)],
         card = (ease_on = (1, 2, 3, 4), tone = (brightness = -35.94, contrast = -1.46, knee = 0.92))),
 ]
+# The A as it was before its new icon: a crossbar across the legs, no card stock finish. It is not an app's icon, so it is not in DESIGNS (and no
+# picture is rendered of it), but the notes use it where they need a crease that ends on other creases, and the tests use it for a design without `card`.
+const A_WITH_BAR = (name = "A with a bar", bg = ("#9cc4f2", "#4570c0"), folded = 178.0, light = (-0.15, 1.05, 0.55), creases = [   # symmetric A: top light
+    ((0.5, 1.0), (0.12, 0.0), 34), ((0.88, 0.0), (0.5, 1.0), 34),         # legs
+    ((0.2796, 0.42), (0.7204, 0.42), -13),                                # bar, ends exactly on the legs
+    ((0.0, 0.6684), (0.2796, 0.42), -13), ((0.7204, 0.42), (1.0, 0.6684), -13)])  # bar mirrored across each leg (reverse fold)
+const EXAMPLES = [A_WITH_BAR]
 
 # ── 2D geometry ──
 cr(a, b) = a[1] * b[2] - a[2] * b[1]
@@ -78,7 +85,7 @@ end
 
 # cells of the crease arrangement (all convex, each planar on the surface)
 # A crease is a segment: it splits only the cells it actually runs through, so it may end on
-# another crease (the A's bar ends on the legs) as well as on the sheet's edge.
+# another crease (the bar of the A with a bar ends on the legs) as well as on the sheet's edge.
 inside_strict(P, x) = all(cr(P[mod1(i + 1, end)] - P[i], x - P[i]) > 1e-9 for i in eachindex(P))
 # the outline of a finished design is a little non-convex: a point-in-polygon test that holds for it too
 inpoly(P, x) = isodd(count(i -> ((a, b) = (P[i], P[mod1(i + 1, end)]); (a[2] > x[2]) != (b[2] > x[2]) &&
@@ -102,7 +109,7 @@ compose((A1, b1), (A2, b2)) = (A1 * A2, A1 * b2 + b1)
 inside(P, x) = all(cr(P[mod1(i + 1, end)] - P[i], x - P[i]) >= -1e-9 for i in eachindex(P))
 
 # Rigid folding: the cell holding ROOT never moves; every other cell rotates about the crease
-# it shares with its parent (BFS tree). Where facets close a loop round a corner (the A's bar on its legs), the tree alone would tear,
+# it shares with its parent (BFS tree). Where facets close a loop round a corner (the bar of the A with a bar, on its legs), the tree alone would tear,
 # so corners shared by several cells are welded to their average: the sheet bends a hair, never cuts.
 # At t=0 every flap is folded toward the viewer (+z, unfolds from the front) unless that makes
 # layers pass through each other; then it folds from the back (see `plan`).

@@ -41,11 +41,11 @@ The curve is `curve15`, a +15 contrast curve with a soft shoulder at 0.92, or a 
 
 ## Frames
 
-The unfolding has nine frames by default, evenly spaced from `t = 0` to `t = 1`. They are half the icon's size. The last one shows the finished icon.
+The unfolding has nine frames by default, evenly spaced from `t = 0` to `t = 1`, or from the design's `card.start` (the A's is 2/48, a little after the parcel). They are half the icon's size. The last one shows the finished icon.
 
 All pictures in `out/png/` are made with the same settings, so that the four icons look alike. After a change to a setting, all of them are rendered again.
 
-The pictures of the S, the J and the M in `out/png/` come from a faster build of this ray tracer, which draws its samples from other random numbers. `render.jl` writes the same pictures up to that noise: on the paper of a 768 px icon a pixel differs by about 1.5 of 255 on average and by 30 at most, and the frames, which have a third of the samples, differ more. The A's pictures come out the same, pixel for pixel.
+The pictures of the four icons in `out/png/` come from a faster build of this ray tracer, which draws its samples from other random numbers. `render.jl` writes the same pictures up to that noise: on the paper of a 768 px icon a pixel differs by about 1.5 of 255 on average and by 30 at most, and the frames, which have a third of the samples, differ more.
 
 ## Pages
 

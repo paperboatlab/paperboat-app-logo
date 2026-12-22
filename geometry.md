@@ -6,13 +6,13 @@ This stage takes a design and returns its facets: the flat pieces between the cr
 
 ## Sheet
 
-The sheet is a square of side 1, with (0, 0) at the bottom left and y pointing up. Its corners are rounded with `RADIUS` = 0.2. `rounded_square` makes it a polygon with 44 points, 11 on each corner. A design with a `card` field has a squarer sheet: `CARD.radius` = 0.15, with 24 segments on each corner, so 100 points. The J has it, the A does not:
+The sheet is a square of side 1, with (0, 0) at the bottom left and y pointing up. Its corners are rounded with `RADIUS` = 0.2. `rounded_square` makes it a polygon with 44 points, 11 on each corner. A design with a `card` field has a squarer sheet: `CARD.radius` = 0.15, with 24 segments on each corner, so 100 points. The J has it, the A with a bar, which is not an icon any more, does not:
 
 ```julia
 using PaperboatAppLogo
 J = appnamed("Julix")
 using PaperboatAppLogo.Render.Fold: rounded_square
-(J = length(rounded_square(J)), A = length(rounded_square(appnamed("Articula"))))
+(J = length(rounded_square(J)), A_with_bar = length(rounded_square(appnamed("A with a bar"))))
 ```
 
 It is one sheet, and no stage cuts it. The letter is made by the creases alone.
@@ -29,11 +29,11 @@ J = appnamed("Julix")
 sheet(J)
 ```
 
-These are the creases of all four designs:
+These are the creases of the four icons and, last, of the A with a bar, which the notes use where a crease must end on others:
 
 ![The creases of the four designs](images/creases.svg)
 
-Most creases run from edge to edge. The A shows the other case: its bar, crease 3, ends exactly on the two legs, and creases 4 and 5 continue it to the edge.
+Most creases run from edge to edge. The A with a bar, the A of the earlier icon, shows the other case: its bar, crease 3, ends exactly on the two legs, and creases 4 and 5 continue it to the edge.
 
 ## Facets
 
@@ -55,7 +55,7 @@ $$s(a) = d_x (a_y - p_y) - d_y (a_x - p_x)$$
 
 Corners with a positive $s$ go to the left piece, corners with a negative one to the right piece, and corners on the line to both. Where an edge crosses the line, both pieces get the crossing point.
 
-A line has no end but a crease has. `runs_through` therefore checks 99 points along the crease, and only a polygon with one of them inside is divided. This is how the A's bar can stop at the legs.
+A line has no end but a crease has. `runs_through` therefore checks 99 points along the crease, and only a polygon with one of them inside is divided. This is how the bar of the A with a bar can stop at the legs.
 
 ## Square finish
 

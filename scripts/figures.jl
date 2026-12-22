@@ -5,7 +5,7 @@
 include(joinpath(@__DIR__, "..", "src", "PaperboatAppLogo.jl"))
 using .PaperboatAppLogo
 using .PaperboatAppLogo.Render: AMB_CARD, GRAIN, REACH, ROLL, PNG, save, tone
-using .PaperboatAppLogo.Render.Fold: PLANS
+using .PaperboatAppLogo.Render.Fold: EXAMPLES, PLANS
 
 const IMAGES = normpath(joinpath(@__DIR__, "..", "images"))
 const J = appnamed("Julix")
@@ -27,8 +27,8 @@ apart(gap) = ["-background", "none", "-gravity", "center", "-bordercolor", "none
 
 function drawings()
     row("geometry.svg", sheet(J; creases = false), sheet(J), sheet(J; facets = true, creases = false))
-    row("creases.svg", sheet.(DESIGNS)...)
-    row("facets.svg", sheet(appnamed("Articula"); facets = true))
+    row("creases.svg", sheet.([DESIGNS; EXAMPLES])...)
+    row("facets.svg", sheet(appnamed("A with a bar"); facets = true))
     bent(a, b) = merge(J, (creases = [(J.creases[1][1:2]..., a), (J.creases[2][1:2]..., b)],))     # J, at other angles
     row("folding.svg", [draw(faces(bent(a, b), 1.0; p = plan(J)), J; tilted...) for (a, b) in ((0, 0), (-26, 0), (-26, 26))]...)
     row("flat.svg", draw.(DESIGNS, 1.0)...)

@@ -9,7 +9,7 @@
 #   → <name>.png (final), <name>-NN.png (unfolding frames at px/2), <name>.html   (needs `magick`)
 module Render
 include("fold.jl")                   # the letters: designs, folding, centring
-using .Fold: DESIGNS, OUT, PNG, cells, cfaces, cr, finished, hexrgb, inside, iscard, smooth, smoothstep
+using .Fold: DESIGNS, EXAMPLES, OUT, PNG, cells, cfaces, cr, finished, hexrgb, inside, iscard, smooth, smoothstep
 using LinearAlgebra, Random, Base64
 
 struct Vec; x::Float64; y::Float64; z::Float64; end
@@ -41,7 +41,10 @@ struct Paper; tris::Vector{Tri}; cells::Vector; normals::Vector{Vec}; lines::Vec
 
 const APPS = DESIGNS
 seg(p, q) = (p, normalize(q - p), norm(q - p))     # a crease: its point, direction and length
-appnamed(name) = APPS[findfirst(d -> d.name == name, APPS)]
+appnamed(name) = (every = [APPS; EXAMPLES]; every[findfirst(d -> d.name == name, every)])     # an icon's design, or an example of the notes
+# the moments t of the nine (or n) pictures of the unfolding: evenly from where the design's fold starts (`card.start`; the parcel, t = 0, without it) to the icon
+fold_start(d) = iscard(d) ? get(d.card, :start, 0.0) : 0.0
+frame_times(d, n) = (t0 = fold_start(d); [t0 + (k - 1) * (1 - t0) / (n - 1) for k in 1:n])
 
 
 function paper(design, t)
@@ -324,12 +327,12 @@ function save(img, path; o...)
 end
 
 # self-contained page: each image embedded once, so it opens anywhere (synced folders, previews)
-function page(name, frames; dir = PNG, out = OUT)        # dir: where the PNGs are, out: where the page goes
+function page(name, frames; dir = PNG, out = OUT, start = 0.0)        # dir: where the PNGs are, out: where the page goes, start: the t of frame 1
     file = lowercase(name)
     uri(f) = "data:image/png;base64," * base64encode(read(joinpath(dir, f)))
     F = [uri("$file-$(lpad(k, 2, '0')).png") for k in 1:frames]
     final = uri("$file.png")
-    ts = range(0, 1, length = frames)
+    ts = range(start, 1, length = frames)
     figs = join(["<figure><img data-k='$k'><figcaption>t = $(round(t, digits=3))</figcaption></figure>" for (k, t) in enumerate(ts)])
     sizes = join(["<img data-k='0' width='$s' height='$s'>" for s in (256, 128, 64, 32)])
     write(joinpath(out, "$file.html"), """<!DOCTYPE html><html><head><meta charset="utf-8"><title>$name · paperboat-app-logo</title>
@@ -354,11 +357,11 @@ function main(name = "Articula", px = 512, spp = 96, frames = 9)
     d = appnamed(name)
     file = lowercase(name); dir = PNG
     @time save(render(d, 1.0; px, spp), joinpath(dir, "$file.png"); curve = tone(d))
-    ts = range(0, 1, length = frames)
+    ts = frame_times(d, frames)
     @time for (k, t) in enumerate(ts)
         save(render(d, t; px = px ÷ 2, spp = max(spp ÷ 3, 16)), joinpath(dir, "$file-$(lpad(k, 2, '0')).png"); curve = tone(d))
     end
-    page(name, frames)
+    page(name, frames; start = fold_start(d))
     println("wrote $file.png, $frames frames, $file.html  (", Threads.nthreads(), " threads)")
 end
 
@@ -367,7 +370,7 @@ function render_all(px = 768, spp = 96, frames = 9)
     for d in APPS
         file = lowercase(d.name); dir = PNG
         save(render(d, 1.0; px, spp), joinpath(dir, "$file.png"); curve = tone(d))
-        for (k, t) in enumerate(range(0, 1, length = frames))
+        for (k, t) in enumerate(frame_times(d, frames))
             save(render(d, t; px = px ÷ 2, spp = max(spp ÷ 3, 16)), joinpath(dir, "$file-$(lpad(k, 2, '0')).png"); curve = tone(d))
         end
         println("rendered ", d.name); flush(stdout)

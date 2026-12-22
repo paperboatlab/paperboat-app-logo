@@ -17,6 +17,12 @@
 #      the fold itself swings past the square is put back on it.
 #   5. The creases that meet the outline (and no other crease) are made 0.3 longer, so that they still cut the larger flaps.
 #
+# Two options, set in a design's `card` field (a design that does not set them is fixed as above):
+#   farside = true   a flap that leans back (it folds behind and comes through flat late) is fixed too while it is within 90° of flat; without it
+#                    the corner of such a flap swings past the square for a few frames;
+#   keep = true      the trim of a corner that the fold swings past the square comes in smoothly as the flap leaves edge-on, and an outline point
+#                    never ends on the other side of a crease from where it starts (the weights and the centring's drift can put it there for a few frames).
+#
 # `squarefix(d, plan)` takes a card stock design and its plan and returns the design with three more fields: `warp(w)` (outline and creases
 # for the weights w), `warpt(t)` (the weights at fold time t) and `dev` (how far the flat sheet is from the square, in % of its side per side).
 sdf_sq(x, R) = (q = abs.(x .- 0.5) .- (0.5 - R); hypot(max(q[1], 0), max(q[2], 0)) + min(max(q[1], q[2]), 0) - R)   # signed distance to the rounded square
@@ -31,6 +37,7 @@ end
 # the gate of a flap from the angle θ of its crease now, its final angle α and its parcel angle θ0
 gate(θ, α, θ0) = sign(θ) != sign(α) ? 0.0 :                # still on the other side of flat: no fix yet
     abs(θ) >= 90 ? smoothstep(abs(θ0), 90.0, abs(θ)) : 1.0   # folded past upright (the parcel): fade out toward t = 0
+gate_both(θ, α, θ0) = abs(θ) >= 90 ? smoothstep(abs(θ0), 90.0, abs(θ)) : 1.0     # the same for a flap on either side of flat (`farside`)
 function crease_theta(d, p, k, t)                           # crease k's angle at fold progress t (the animation's own timing)
     sides, order = p; S = length(order); deep = hasproperty(d, :folded) ? d.folded : FOLDED
     prog = smooth(clamp(S * t - (findfirst(g -> k in g, order) - 1), 0, 1))
@@ -210,9 +217,20 @@ function squarefix(d, p; R = CARD.radius, iters = 4, quiet = true)
     Sfin = [M1[recs[i].c][1] * cur[i] + M1[recs[i].c][2] for i in 1:n]
     sfloor = [max(1e-9, sdf_sq(Sfin[i], R)) for i in 1:n]
     treecr = vcat(p[2]...)
+    farside = get(d.card, :farside, false); keep = get(d.card, :keep, false)
+    function stay(x, x0)                                       # x0: the outline point on the flat sheet; x: where the weights put it. On the other side of a crease from x0 → onto the crease (within the crease's length, as the crossing check)
+        for k in 1:nc
+            pp, qq = collect.(cs[k][1:2]); e = qq - pp; L2 = dot(e, e)
+            u0 = dot(x0 - pp, e) / L2; 0 <= u0 <= 1 || continue
+            c0 = round(cr(e, x0 - pp); digits = 9); c0 == 0 && continue
+            u = dot(x - pp, e) / L2; 0 <= u <= 1 || continue
+            sign(round(cr(e, x - pp); digits = 9)) * sign(c0) < 0 && (x = pp + u * e)
+        end
+        x
+    end
     function weights(t; sv = [0.0, 0.0])                       # sv: how far the centring has moved the piece at t (the square is where it is seen)
         th = [k in treecr ? crease_theta(d, p, k, t) : nothing for k in 1:nc]
-        gt = [th[k] === nothing ? 1.0 : gate(th[k]...) for k in 1:nc]
+        gt = [th[k] === nothing ? 1.0 : (farside ? gate_both(th[k]...) : gate(th[k]...)) for k in 1:nc]
         FM = facemaps(t)
         map(1:n) do i
             gk[i] == 0 && return (0.0, 0.0)
@@ -231,13 +249,17 @@ function squarefix(d, p; R = CARD.radius, iters = 4, quiet = true)
                 w = lo
             end
             ex = (0.0, 0.0)
-            if out(w) && det(L) > 0.05                                       # the fold itself swings the point past the square: put it on the square, wherever that is
+            if out(w) && det(L) > (keep ? 0.0 : 0.05)                         # the fold itself swings the point past the square: put it on the square, wherever that is
                 θg = th[gk[i]] === nothing ? 0.0 : abs(th[gk[i]][1])         # (less and less the more the flap is folded over: the parcel stays as it is)
                 sg = smoothstep(120.0, 85.0, θg)
+                keep && (sg *= smoothstep(0.05, 0.15, det(L)))               # keep: the trim comes in smoothly as the flap leaves edge-on (a hard switch moved a corner by 0.03 in one frame)
                 if sg > 0
                     q = base + w * Lδ; q2 = q - (sdf_sq(q, R) - sfloor[i]) * sdf_grad(q, R)
                     v2 = L \ (q2 - sv - b); ex = Tuple(sg * (v2 - (O2s[i] + w * δ[i])))
                 end
+            end
+            if keep && gk[i] != 0           # keep the point on its own side of every crease (the creases extended), as the outline starts
+                x0 = O2s[i] .+ w .* δ[i]; x = stay(x0 .+ collect(ex), O2s[i]); ex = Tuple(x .- x0)
             end
             (w, w, ex[1], ex[2])
         end

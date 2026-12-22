@@ -3,13 +3,15 @@
 using Test, LinearAlgebra
 using PaperboatAppLogo
 using PaperboatAppLogo.Pictures: libz
-using PaperboatAppLogo.Render: pixels, curve15, tone_curve
+using PaperboatAppLogo.Render: pixels, curve15, tone_curve, frame_times, fold_start
 using PaperboatAppLogo.Render: Fold
-using PaperboatAppLogo.Render.Fold: PLANS, iscard, rounded_square, sdf_sq, CARD
+using PaperboatAppLogo.Render.Fold: PLANS, iscard, rounded_square, sdf_sq, CARD, EXAMPLES
 const cards = filter(iscard, DESIGNS)                                       # the designs with the card stock finish (a `card` field)
+const ABAR = appnamed("A with a bar")                                       # the old A: a crossbar, no `card`: a design as every design was before the finish
+const every = [DESIGNS; EXAMPLES]
 
 @testset "letters: unfold without the paper passing through itself" begin
-    for d in DESIGNS
+    for d in every
         @test sum(overlaps(d, t, plan(d)) for t in 0:0.05:0.95) == 0
     end
 end
@@ -41,17 +43,18 @@ function crossings_in_time(d; ts = 0:0.01:1)                                # ou
 end
 
 @testset "centring: one axis, smooth, ends on the design" begin
-    for d in DESIGNS
+    for d in every
         ax, off = centring(d.name, t -> faces(d, t))
         @test abs(off(1.0)) < 1e-12
         @test maximum(abs.(diff([off(t) for t in 0:0.01:1]))) < 0.02
     end
-    @test centring("Articula", t -> faces(DESIGNS[3], t))[1] == 2         # the A moves vertically
+    @test centring("A with a bar", t -> faces(ABAR, t))[1] == 2           # the old A moves vertically
     @test centring("Julix", t -> faces(DESIGNS[2], t))[1] == 1            # the J horizontally
+    @test abs(centring("Articula", t -> faces(DESIGNS[3], t))[2](0.0)) < 0.01   # the new A's parcel is centred already
 end
 
 @testset "ray tracer: a small render of every icon" begin
-    for d in DESIGNS
+    for d in every
         img = render(d, 1.0; px = 32, spp = 4)
         @test size(img) == (iscard(d) ? 8 : 5, 32, 32)                      # card stock: paper and tile kept apart (channels 1-3 and 6-8)
         @test img[4, 1, 1] == 0                                           # beyond the tile's rounded corner
@@ -64,17 +67,21 @@ end
 end
 
 @testset "card stock: the sheet, the tile, the tone" begin
-    @test length(cards) == 3 && !iscard(appnamed("Articula"))               # Simplicial, Julix and Malachite; Articula keeps its present look
-    @test length(rounded_square(appnamed("Articula"))) == 44                # radius 0.2, 10 segments a corner, as before
+    @test length(cards) == 4 && !iscard(ABAR)                               # the four icons have it; a design without `card` is folded and drawn as before
+    @test length(rounded_square(ABAR)) == 44                                # radius 0.2, 10 segments a corner, as before
     @test all(length(rounded_square(d)) == 100 for d in cards)              # radius 0.15, 24 segments a corner
-    @test size(render(appnamed("Articula"), 1.0; px = 16, spp = 1)) == (5, 16, 16)    # and the five-channel picture, ambient 0.30, no tooth
+    @test size(render(ABAR, 1.0; px = 16, spp = 1)) == (5, 16, 16)          # and the five-channel picture, ambient 0.30, no tooth
+    @test fold_start(ABAR) == 0 && frame_times(ABAR, 9) == collect(range(0, 1; length = 9))
+    A = appnamed("Articula")                                                # its unfolding pictures start at t = 2/48, evenly to the icon
+    @test fold_start(A) == 2 / 48 && frame_times(A, 9)[[1, 9]] == [2 / 48, 1.0] && all(≈(frame_times(A, 9)[k], 2 / 48 + (k - 1) * (1 - 2 / 48) / 8) for k in 1:9)
+    @test all(fold_start(d) == 0 for d in cards if d.name != "Articula")
     for d in cards
         img = render(d, 1.0; px = 64, spp = 4)
         @test img[4, 2, 2] == 0 && img[4, 32, 6] == 1                       # the squircle's corner is empty, a point on its side is not
         @test all(img[6:8, 4, 32] .> 0) && all(img[6:8, 32, 32] .== 0)      # the tile's colour is kept apart: there is some beside the paper, none under it
         @test all(0 .<= [tone(d)(x) for x in 0:0.05:1] .<= 1)               # a tone curve maps display luminance to display luminance
     end
-    @test tone(appnamed("Articula")) === nothing
+    @test tone(ABAR) === nothing && tone(A) === curve15                     # the A has no tone of its own: the +15 curve
     @test tone_curve()(0.37) ≈ curve15(0.37)                                # no argument: the +15 curve itself
 end
 

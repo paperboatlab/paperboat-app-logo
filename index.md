@@ -26,12 +26,12 @@ Each crease is two points on the sheet and an angle in degrees. The sheet goes f
 | --- | --- | --- | --- |
 | Simplicial | S | 3 | `#fbb4a0` to `#da481d` |
 | Julix | J | 2 | `#b891f8` to `#671cb1` |
-| Articula | A | 5 | `#9cc4f2` to `#4570c0` |
+| Articula | A | 2 | `#6caef8` to `#125594` |
 | Malachite | M | 4 | `#43e5b3` to `#239372` |
 
 Each app has one colour and shares it with no other app. The paper, the light and the tile's shape come from the same constants, so the icons differ only in colour and initial. A design can have its own light, as the J and the A do ([Light](ray-tracing/light.md)).
 
-A design can also have a `card` field, which gives it the card stock finish: paper with a tooth and a cut edge, a squarer sheet, a squircle tile, and a tone of its own ([Usage](usage.md#card-stock)). The S, the J and the M have it. The A has not changed: without a `card` field it is folded and drawn as before.
+A design can also have a `card` field, which gives it the card stock finish: paper with a tooth and a cut edge, a squarer sheet, a squircle tile, and a tone of its own ([Usage](usage.md#card-stock)). All four icons have it. A design without a `card` field, such as the V of [New icon](new-icon.md) or the A with a bar that these notes use as an example, is folded and drawn as it was before the finish.
 
 ## Output
 

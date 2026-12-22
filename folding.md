@@ -20,13 +20,13 @@ The facet that contains the sheet's centre never turns, so the icon always faces
 [(parent = a, child = b, crease = k) for (a, b, k) in tree(J)[4]]
 ```
 
-The A has more levels. These are its six facets, with the creases in circles:
+The A with a bar has more levels. These are its six facets, with the creases in circles:
 
-![The facets of the A](images/facets.svg)
+![The facets of the A with a bar](images/facets.svg)
 
 And this is its tree. Each arrow goes from a parent to a child:
 
-![The tree of the A](diagrams/tree.diagram.svg)
+![The tree of the A with a bar](diagrams/tree.diagram.svg)
 
 When the bar turns about crease 3, facet 2 takes facets 4 and 6 with it. Then these two turn about the legs as well.
 
@@ -50,8 +50,8 @@ At rest every crease keeps its angle: the paper is propped and never pressed fla
 
 ## Welding
 
-Facets that meet at a corner each compute where it goes. In the S, the J and the M they agree.
+Facets that meet at a corner each compute where it goes. In the S, the J, the A and the M they agree.
 
-In the A, four facets meet around each point where the bar touches a leg, and the tree reaches them by two routes that end in slightly different places. The sheet would tear there. `faces` therefore takes the average of all the places computed for a corner. The corners stay joined, and the A's facets bend a little instead: at rest no corner moves by more than 3.4 % of the sheet's side.
+In the A with a bar, four facets meet around each point where the bar touches a leg, and the tree reaches them by two routes that end in slightly different places. The sheet would tear there. `faces` therefore takes the average of all the places computed for a corner. The corners stay joined, and the facets bend a little instead: at rest no corner moves by more than 3.4 % of the sheet's side.
 
-For the same reason the angles written for the A's creases 4 and 5 have no effect. Their angles follow from the legs and the bar.
+For the same reason the angles written for the creases 4 and 5 of the A with a bar have no effect. Their angles follow from the legs and the bar.
